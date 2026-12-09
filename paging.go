@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"math"
 	"reflect"
 	"slices"
 	"unsafe"
@@ -64,6 +65,15 @@ func (q *Query[T]) within(skip, size int) (*Query[T], bool) {
 func (q *Query[T]) Page(ctx context.Context, number, size int) (*Page[T], error) {
 	if number < 1 || size < 1 {
 		return nil, fmt.Errorf("%w: page %d of size %d", ErrPaging, number, size)
+	}
+
+	if number-1 > math.MaxInt/size {
+		return nil, fmt.Errorf(
+			"%w: page %d of size %d has an offset past the largest int",
+			ErrPaging,
+			number,
+			size,
+		)
 	}
 
 	total, err := q.ClearOrder().Count(ctx)
