@@ -30,7 +30,10 @@ func TestPageNumberPastTheEnd(t *testing.T) {
 	testdb.ForEach(t, func(t *testing.T, target testdb.Target) {
 		ctx := context.Background()
 
-		_, err := target.DB.ExecContext(ctx, `CREATE TABLE articles (id BIGINT PRIMARY KEY, title VARCHAR(100) NOT NULL)`)
+		_, err := target.DB.ExecContext(
+			ctx,
+			`CREATE TABLE articles (id BIGINT PRIMARY KEY, title VARCHAR(100) NOT NULL)`,
+		)
 		require.NoError(t, err)
 
 		t.Cleanup(func() {
@@ -56,7 +59,13 @@ func TestPageNumberPastTheEnd(t *testing.T) {
 				continue
 			}
 
-			require.Empty(t, page.Items, "page %d size %d returned rows of another page", c.number, c.size)
+			require.Empty(
+				t,
+				page.Items,
+				"page %d size %d returned rows of another page",
+				c.number,
+				c.size,
+			)
 		}
 	})
 }
