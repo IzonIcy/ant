@@ -255,7 +255,7 @@ On 2026-11-20 the decisions moved from one file, `docs/DECISIONS.md`, to a file 
 | [11](011-migration-model.md) | Migration model | amended by [55](055-renames.md) | `migrate` `Snapshot` `diff` `versions` `repeatable` `no-down` `Main` `fs.FS` |
 | [50](050-three-layers-for-migrations.md) | Three layers for migrations | amended by [194](194-migration-support-is-made-of-replaceable-parts.md) | `schema` `migrate` `Config.Render` `schema.Dialect` `ErrUnsupported` `layers` `postgres` |
 | [51](051-modeling-added-for-migrations.md) | Modeling added for migrations | active | `b.Column` `b.Index` `b.IndexExpr` `b.Check` `default` `nullable` `schema.Typed` `sql.Null` |
-| [52](052-new-not-null-columns-fill-existing-rows.md) | New NOT NULL columns fill existing rows | amended by [131](131-a-foreign-key-column-follows-its-target.md) | `not-null` `add-column` `default` `zero-value` `gen_random_uuid` `now` `warning` |
+| [52](052-new-not-null-columns-fill-existing-rows.md) | New NOT NULL columns fill existing rows | amended by [131](131-a-foreign-key-column-follows-its-target.md), [183](183-unique-not-null-column-defers-not-null-until-filled.md) | `not-null` `add-column` `default` `zero-value` `gen_random_uuid` `now` `warning` |
 | [53](053-names-follow-postgresqls-defaults.md) | Names follow PostgreSQL's defaults | active | `naming` `pkey` `fkey` `index-name` `identifier-limit` `hash` |
 | [54](054-foreign-keys.md) | Foreign keys | active | `foreign-key` `OnDelete` `NoAction` `NoIndex` `index` `relations` |
 | [55](055-renames.md) | Renames | active | `rename` `--rename` `prompt` `drift` `warning` |
@@ -291,6 +291,8 @@ On 2026-11-20 the decisions moved from one file, `docs/DECISIONS.md`, to a file 
 | [173](173-drift-names-the-types-the-models-use-and-do-not-create.md) | drift names the types the models use and do not create | active | `drift` `adopt` `domain` `extension` `types` `migrations` |
 | [174](174-drift-checks-the-views-that-view-models-read.md) | drift checks the views that view models read | active | `drift` `view` `materialized-view` `db-show` `migrations` |
 | [177](177-drift-names-what-it-compared.md) | Drift names what it compared, not always migrations | active | `drift` `ErrDrift` `adopt` `error` `models` `snapshot` |
+| [183](183-unique-not-null-column-defers-not-null-until-filled.md) | A new unique NOT NULL column is added NULL and filled before NOT NULL | active | `unique` `not-null` `backfill` `zero-value` `SET NOT NULL` `add-column` |
+| [184](184-the-migrate-commands-name-their-database.md) | The migrate commands name their database | active | `migrate` `dsn` `DATABASE_URL` `output` |
 | [194](194-migration-support-is-made-of-replaceable-parts.md) | Migration support is made of replaceable parts | active | `schema.Dialect` `Names` `Types` `DDL` `Inspector` `Runner` `Need` `WithMigrations` `MigrationsOf` `schematest` `custom-dialect` |
 | [195](195-migrations-run-on-every-database.md) | Migrations run on every database, and each says what it refuses | active | `migrations` `mysql` `mariadb` `sqlite` `sqlserver` `EnsureCreated` `drift` `script` `ErrUnsupported` `Lacks` |
 | [196](196-column-types-per-database.md) | Which column type each database gives a Go type | active | `Types` `ColumnType` `Facets` `Facets.Long` `varchar` `nvarchar` `uuid` `decimal` `time` `bool` `json` |
@@ -382,7 +384,7 @@ Before changing a file, read the decisions about it.
 | `dialect/dialect_test.go` | [12](012-additions-to-the-dialect-contract.md) [74](074-dialects-state-their-differences.md) |
 | `dialect/enum_cast_test.go` | [200](200-an-enum-is-cast-only-where-it-is-a-type.md) |
 | `dialect/insert_select_test.go` | [170](170-insertfrom-takes-a-conflict-clause.md) |
-| `dialect/mysql/ddl.go` | [198](198-mysql-ddl-files-run-without-a-transaction.md) |
+| `dialect/mysql/ddl.go` | [183](183-unique-not-null-column-defers-not-null-until-filled.md) [198](198-mysql-ddl-files-run-without-a-transaction.md) |
 | `dialect/mysql/inspect.go` | [198](198-mysql-ddl-files-run-without-a-transaction.md) |
 | `dialect/mysql/migrations.go` | [195](195-migrations-run-on-every-database.md) [196](196-column-types-per-database.md) |
 | `dialect/mysql/migrations_test.go` | [198](198-mysql-ddl-files-run-without-a-transaction.md) |
@@ -391,7 +393,7 @@ Before changing a file, read the decisions about it.
 | `dialect/mysql/runner.go` | [198](198-mysql-ddl-files-run-without-a-transaction.md) [202](202-ensuredeleted-drops-children-first-and-wipe-runs-on-one-connection.md) |
 | `dialect/mysql/split.go` | [198](198-mysql-ddl-files-run-without-a-transaction.md) |
 | `dialect/postgres/array_test.go` | [43](043-database-specific-helpers.md) |
-| `dialect/postgres/ddl.go` | [50](050-three-layers-for-migrations.md) [52](052-new-not-null-columns-fill-existing-rows.md) [78](078-a-replaced-column-takes-its-dependents-along-and-they.md) [114](114-an-identity-columns-default-is-not-ants-to-change.md) [130](130-partitioning-is-part-of-the-table.md) [131](131-a-foreign-key-column-follows-its-target.md) [133](133-a-concurrent-build-clears-its-leftover.md) [134](134-a-type-postgresql-has-a-column-for-maps-to-it-and-reads-back.md) [135](135-a-column-ant-made-for-an-earlier-default-is-converted-as-ant-stored-it.md) [138](138-a-uint64-column-on-postgresql-is-numeric.md) [172](172-an-enum-value-renames-in-place.md) |
+| `dialect/postgres/ddl.go` | [50](050-three-layers-for-migrations.md) [52](052-new-not-null-columns-fill-existing-rows.md) [78](078-a-replaced-column-takes-its-dependents-along-and-they.md) [114](114-an-identity-columns-default-is-not-ants-to-change.md) [130](130-partitioning-is-part-of-the-table.md) [131](131-a-foreign-key-column-follows-its-target.md) [133](133-a-concurrent-build-clears-its-leftover.md) [134](134-a-type-postgresql-has-a-column-for-maps-to-it-and-reads-back.md) [135](135-a-column-ant-made-for-an-earlier-default-is-converted-as-ant-stored-it.md) [138](138-a-uint64-column-on-postgresql-is-numeric.md) [172](172-an-enum-value-renames-in-place.md) [183](183-unique-not-null-column-defers-not-null-until-filled.md) |
 | `dialect/postgres/ddl_test.go` | [134](134-a-type-postgresql-has-a-column-for-maps-to-it-and-reads-back.md) [135](135-a-column-ant-made-for-an-earlier-default-is-converted-as-ant-stored-it.md) [138](138-a-uint64-column-on-postgresql-is-numeric.md) |
 | `dialect/postgres/expression.go` | [57](057-drift-compares-what-the-server-stored.md) |
 | `dialect/postgres/external.go` | [173](173-drift-names-the-types-the-models-use-and-do-not-create.md) |
@@ -401,12 +403,12 @@ Before changing a file, read the decisions about it.
 | `dialect/postgres/partitions.go` | [72](072-partitions-are-not-migrations.md) [161](161-a-month-is-read-from-its-bounds.md) [176](176-ants-structs-have-camelcase-json-keys.md) |
 | `dialect/postgres/pgxext` | [71](071-dependencies-stay-out-of-the-root-package.md) |
 | `dialect/postgres/postgres.go` | [43](043-database-specific-helpers.md) [49](049-postgresql-first.md) [190](190-arithmetic-on-integers-stays-integer.md) |
-| `dialect/postgres/session.go` | [56](056-failure.md) [174](174-drift-checks-the-views-that-view-models-read.md) |
+| `dialect/postgres/session.go` | [56](056-failure.md) [174](174-drift-checks-the-views-that-view-models-read.md) [184](184-the-migrate-commands-name-their-database.md) |
 | `dialect/postgres/split_test.go` | [57](057-drift-compares-what-the-server-stored.md) |
 | `dialect/render.go` | [36](036-derived-tables-keep-the-models-name.md) [38](038-bulk-writes.md) [39](039-global-filters-are-lazy.md) [44](044-many-to-many.md) [49](049-postgresql-first.md) [74](074-dialects-state-their-differences.md) [81](081-a-set-operations-members-keep-their-own-paging.md) [84](084-every-time-is-bound-in-utc-where-columns-keep-no-zone.md) [85](085-mysql-reads-the-table-it-writes-through-a-derived-table.md) [88](088-sql-server-recurses-with-union-all-and-a-path-of-keys.md) [91](091-an-upsert-checks-a-copys-version-on-mysql-and-mariadb.md) [95](095-in-means-eq-and-other-value-rules.md) [107](107-hot-paths-allocate-for-the-operation-not-for-each-row.md) [124](124-a-conflict-target-repeats-a-partial-indexs-predicate.md) [165](165-sql-server-orders-only-where-it-counts.md) [170](170-insertfrom-takes-a-conflict-clause.md) [189](189-copies-of-a-grouped-expression-are-one-expression.md) [190](190-arithmetic-on-integers-stays-integer.md) [200](200-an-enum-is-cast-only-where-it-is-a-type.md) |
 | `dialect/render_test.go` | [49](049-postgresql-first.md) [74](074-dialects-state-their-differences.md) |
 | `dialect/self_reads_test.go` | [38](038-bulk-writes.md) [85](085-mysql-reads-the-table-it-writes-through-a-derived-table.md) |
-| `dialect/sqlite/ddl.go` | [197](197-sqlite-rebuilds-a-table-for-what-alter-cannot-change.md) |
+| `dialect/sqlite/ddl.go` | [183](183-unique-not-null-column-defers-not-null-until-filled.md) [197](197-sqlite-rebuilds-a-table-for-what-alter-cannot-change.md) |
 | `dialect/sqlite/inspect.go` | [197](197-sqlite-rebuilds-a-table-for-what-alter-cannot-change.md) |
 | `dialect/sqlite/migrations.go` | [195](195-migrations-run-on-every-database.md) [196](196-column-types-per-database.md) |
 | `dialect/sqlite/migrations_test.go` | [197](197-sqlite-rebuilds-a-table-for-what-alter-cannot-change.md) |
@@ -414,7 +416,7 @@ Before changing a file, read the decisions about it.
 | `dialect/sqlite/runner.go` | [197](197-sqlite-rebuilds-a-table-for-what-alter-cannot-change.md) [202](202-ensuredeleted-drops-children-first-and-wipe-runs-on-one-connection.md) |
 | `dialect/sqlite/sqlite.go` | [74](074-dialects-state-their-differences.md) [76](076-one-clock-for-times-without-a-zone.md) [118](118-a-sqlite-dsn-says-whether-foreign-keys-are-on.md) [141](141-a-statement-inside-an-each-loop-on-one-connection-is-refused.md) [152](152-open-refuses-values-the-driver-cannot-take.md) [159](159-a-sqlite-dsn-names-its-lock-behavior.md) [164](164-explain-reads-each-databases-plan-statement.md) [167](167-sqlite-row-locks-in-a-transaction-that-holds-the-write-lock.md) |
 | `dialect/sqlite/sqlite_test.go` | [118](118-a-sqlite-dsn-says-whether-foreign-keys-are-on.md) [159](159-a-sqlite-dsn-names-its-lock-behavior.md) [167](167-sqlite-row-locks-in-a-transaction-that-holds-the-write-lock.md) |
-| `dialect/sqlserver/ddl.go` | [199](199-sql-server-defaults-dependents-and-identity.md) |
+| `dialect/sqlserver/ddl.go` | [183](183-unique-not-null-column-defers-not-null-until-filled.md) [199](199-sql-server-defaults-dependents-and-identity.md) |
 | `dialect/sqlserver/inspect.go` | [199](199-sql-server-defaults-dependents-and-identity.md) |
 | `dialect/sqlserver/migrations.go` | [195](195-migrations-run-on-every-database.md) [196](196-column-types-per-database.md) |
 | `dialect/sqlserver/migrations_test.go` | [199](199-sql-server-defaults-dependents-and-identity.md) |
@@ -463,8 +465,8 @@ Before changing a file, read the decisions about it.
 | `json_test.go` | [42](042-converters-are-scanner-and-valuer.md) [95](095-in-means-eq-and-other-value-rules.md) [109](109-numbers-inside-an-interface-read-as-json-number.md) [151](151-deletedat-is-a-time-or-null-in-json.md) |
 | `merge.go` | [80](080-every-write-moves-the-version-on.md) [89](089-one-column-one-value.md) [90](090-merge-keeps-what-other-writes-keep.md) [150](150-a-zero-key-nothing-fills-is-refused.md) [166](166-find-reads-the-row-after-a-bulk-delete.md) |
 | `metrics/metrics.go` | [176](176-ants-structs-have-camelcase-json-keys.md) |
-| `migrate/cli.go` | [11](011-migration-model.md) [55](055-renames.md) [58](058-squashing-needs-no-coordination.md) [59](059-adopting-an-existing-database.md) [116](116-code-files-rerun-after-versioned-migrations.md) [117](117-the-migrate-program-takes-the-applications-options.md) [127](127-commands-refuse-to-guess-which-migration-is-meant.md) [129](129-status-check-fails-a-deploy-gate.md) [144](144-script-stops-before-a-go-migration.md) [172](172-an-enum-value-renames-in-place.md) [174](174-drift-checks-the-views-that-view-models-read.md) [194](194-migration-support-is-made-of-replaceable-parts.md) |
-| `migrate/config.go` | [11](011-migration-model.md) [60](060-one-program-two-jobs.md) [117](117-the-migrate-program-takes-the-applications-options.md) [177](177-drift-names-what-it-compared.md) |
+| `migrate/cli.go` | [11](011-migration-model.md) [55](055-renames.md) [58](058-squashing-needs-no-coordination.md) [59](059-adopting-an-existing-database.md) [116](116-code-files-rerun-after-versioned-migrations.md) [117](117-the-migrate-program-takes-the-applications-options.md) [127](127-commands-refuse-to-guess-which-migration-is-meant.md) [129](129-status-check-fails-a-deploy-gate.md) [144](144-script-stops-before-a-go-migration.md) [172](172-an-enum-value-renames-in-place.md) [174](174-drift-checks-the-views-that-view-models-read.md) [184](184-the-migrate-commands-name-their-database.md) [194](194-migration-support-is-made-of-replaceable-parts.md) |
+| `migrate/config.go` | [11](011-migration-model.md) [60](060-one-program-two-jobs.md) [117](117-the-migrate-program-takes-the-applications-options.md) [177](177-drift-names-what-it-compared.md) [184](184-the-migrate-commands-name-their-database.md) |
 | `migrate/engine.go` | [50](050-three-layers-for-migrations.md) [56](056-failure.md) [58](058-squashing-needs-no-coordination.md) [115](115-a-file-outside-a-transaction-is-recorded-before-it-runs.md) [116](116-code-files-rerun-after-versioned-migrations.md) [126](126-a-migration-runs-as-it-says-or-not-at-all.md) [127](127-commands-refuse-to-guess-which-migration-is-meant.md) [162](162-a-failed-migration-names-its-statement.md) [197](197-sqlite-rebuilds-a-table-for-what-alter-cannot-change.md) [198](198-mysql-ddl-files-run-without-a-transaction.md) |
 | `migrate/generate.go` | [55](055-renames.md) [58](058-squashing-needs-no-coordination.md) [59](059-adopting-an-existing-database.md) [82](082-a-rename-must-land-on-a-name-the-models-have.md) [127](127-commands-refuse-to-guess-which-migration-is-meant.md) [128](128-adopt-leaves-out-roles.md) [198](198-mysql-ddl-files-run-without-a-transaction.md) [201](201-diff-writes-no-file-when-there-is-nothing-to-run.md) |
 | `migrate/history.go` | [115](115-a-file-outside-a-transaction-is-recorded-before-it-runs.md) [196](196-column-types-per-database.md) |
@@ -485,7 +487,7 @@ Before changing a file, read the decisions about it.
 | `raw.go` | [24](024-raw-sql-arguments.md) [27](027-all-returns-t.md) [87](087-an-embedded-field-must-be-a-struct-value.md) |
 | `run.go` | [48](048-replicas.md) [138](138-a-uint64-column-on-postgresql-is-numeric.md) [141](141-a-statement-inside-an-each-loop-on-one-connection-is-refused.md) [154](154-the-ctx-carries-the-transaction.md) [167](167-sqlite-row-locks-in-a-transaction-that-holds-the-write-lock.md) |
 | `schema.go` | [21](021-configuration-runs-when-a-context-opens.md) [51](051-modeling-added-for-migrations.md) [54](054-foreign-keys.md) [66](066-several-models-can-share-a-table.md) [94](094-migrations-keep-a-columns-dependents-working-while-it.md) [117](117-the-migrate-program-takes-the-applications-options.md) [125](125-open-refuses-a-model-it-would-misread.md) [131](131-a-foreign-key-column-follows-its-target.md) [132](132-default-names-are-valid-and-distinct.md) [134](134-a-type-postgresql-has-a-column-for-maps-to-it-and-reads-back.md) [138](138-a-uint64-column-on-postgresql-is-numeric.md) [152](152-open-refuses-values-the-driver-cannot-take.md) [174](174-drift-checks-the-views-that-view-models-read.md) [182](182-modelled-join-tables-get-pair-unique-and-full-rows.md) [194](194-migration-support-is-made-of-replaceable-parts.md) [202](202-ensuredeleted-drops-children-first-and-wipe-runs-on-one-connection.md) |
-| `schema/change.go` | [78](078-a-replaced-column-takes-its-dependents-along-and-they.md) [94](094-migrations-keep-a-columns-dependents-working-while-it.md) [130](130-partitioning-is-part-of-the-table.md) [131](131-a-foreign-key-column-follows-its-target.md) [133](133-a-concurrent-build-clears-its-leftover.md) [135](135-a-column-ant-made-for-an-earlier-default-is-converted-as-ant-stored-it.md) [172](172-an-enum-value-renames-in-place.md) [197](197-sqlite-rebuilds-a-table-for-what-alter-cannot-change.md) |
+| `schema/change.go` | [78](078-a-replaced-column-takes-its-dependents-along-and-they.md) [94](094-migrations-keep-a-columns-dependents-working-while-it.md) [130](130-partitioning-is-part-of-the-table.md) [131](131-a-foreign-key-column-follows-its-target.md) [133](133-a-concurrent-build-clears-its-leftover.md) [135](135-a-column-ant-made-for-an-earlier-default-is-converted-as-ant-stored-it.md) [172](172-an-enum-value-renames-in-place.md) [183](183-unique-not-null-column-defers-not-null-until-filled.md) [197](197-sqlite-rebuilds-a-table-for-what-alter-cannot-change.md) |
 | `schema/dialect.go` | [50](050-three-layers-for-migrations.md) [57](057-drift-compares-what-the-server-stored.md) [94](094-migrations-keep-a-columns-dependents-working-while-it.md) [173](173-drift-names-the-types-the-models-use-and-do-not-create.md) [174](174-drift-checks-the-views-that-view-models-read.md) [194](194-migration-support-is-made-of-replaceable-parts.md) [196](196-column-types-per-database.md) [202](202-ensuredeleted-drops-children-first-and-wipe-runs-on-one-connection.md) |
 | `schema/diff.go` | [50](050-three-layers-for-migrations.md) [52](052-new-not-null-columns-fill-existing-rows.md) [55](055-renames.md) [73](073-drift-compares-what-models-declare.md) [78](078-a-replaced-column-takes-its-dependents-along-and-they.md) [82](082-a-rename-must-land-on-a-name-the-models-have.md) [94](094-migrations-keep-a-columns-dependents-working-while-it.md) [114](114-an-identity-columns-default-is-not-ants-to-change.md) [130](130-partitioning-is-part-of-the-table.md) [172](172-an-enum-value-renames-in-place.md) |
 | `schema/diff_test.go` | [50](050-three-layers-for-migrations.md) [52](052-new-not-null-columns-fill-existing-rows.md) [53](053-names-follow-postgresqls-defaults.md) [54](054-foreign-keys.md) [55](055-renames.md) [78](078-a-replaced-column-takes-its-dependents-along-and-they.md) [82](082-a-rename-must-land-on-a-name-the-models-have.md) [94](094-migrations-keep-a-columns-dependents-working-while-it.md) [133](133-a-concurrent-build-clears-its-leftover.md) [172](172-an-enum-value-renames-in-place.md) |
@@ -497,7 +499,8 @@ Before changing a file, read the decisions about it.
 | `schema/retype_test.go` | [94](094-migrations-keep-a-columns-dependents-working-while-it.md) |
 | `schema/schema.go` | [51](051-modeling-added-for-migrations.md) [54](054-foreign-keys.md) [130](130-partitioning-is-part-of-the-table.md) [133](133-a-concurrent-build-clears-its-leftover.md) [174](174-drift-checks-the-views-that-view-models-read.md) |
 | `schema/schematest/schematest.go` | [194](194-migration-support-is-made-of-replaceable-parts.md) |
-| `schema/script.go` | [11](011-migration-model.md) [94](094-migrations-keep-a-columns-dependents-working-while-it.md) [131](131-a-foreign-key-column-follows-its-target.md) [132](132-default-names-are-valid-and-distinct.md) [172](172-an-enum-value-renames-in-place.md) |
+| `schema/script.go` | [11](011-migration-model.md) [94](094-migrations-keep-a-columns-dependents-working-while-it.md) [131](131-a-foreign-key-column-follows-its-target.md) [132](132-default-names-are-valid-and-distinct.md) [172](172-an-enum-value-renames-in-place.md) [183](183-unique-not-null-column-defers-not-null-until-filled.md) |
+| `schema/script_304_test.go` | [183](183-unique-not-null-column-defers-not-null-until-filled.md) |
 | `secure/secure.go` | [95](095-in-means-eq-and-other-value-rules.md) [105](105-read-mostly-registries-are-copy-on-write-snapshots.md) [109](109-numbers-inside-an-interface-read-as-json-number.md) |
 | `secure/secure_test.go` | [95](095-in-means-eq-and-other-value-rules.md) |
 | `sensitive.go` | [68](068-sensitive-values-are-wrapped-when-bound.md) |
@@ -576,8 +579,10 @@ Before changing a file, read the decisions about it.
 | `tests/features/migrations/sqlite_test.go` | [195](195-migrations-run-on-every-database.md) [197](197-sqlite-rebuilds-a-table-for-what-alter-cannot-change.md) [201](201-diff-writes-no-file-when-there-is-nothing-to-run.md) |
 | `tests/features/migrations/sqlserver_test.go` | [195](195-migrations-run-on-every-database.md) [199](199-sql-server-defaults-dependents-and-identity.md) |
 | `tests/features/migrations/squash_test.go` | [58](058-squashing-needs-no-coordination.md) |
+| `tests/features/migrations/target_test.go` | [184](184-the-migrate-commands-name-their-database.md) |
 | `tests/features/migrations/team_test.go` | [127](127-commands-refuse-to-guess-which-migration-is-meant.md) |
 | `tests/features/migrations/uint64_test.go` | [138](138-a-uint64-column-on-postgresql-is-numeric.md) |
+| `tests/features/migrations/unique_not_null_test.go` | [183](183-unique-not-null-column-defers-not-null-until-filled.md) |
 | `tests/features/migrations/up_test.go` | [11](011-migration-model.md) [50](050-three-layers-for-migrations.md) [56](056-failure.md) [115](115-a-file-outside-a-transaction-is-recorded-before-it-runs.md) [126](126-a-migration-runs-as-it-says-or-not-at-all.md) [129](129-status-check-fails-a-deploy-gate.md) [133](133-a-concurrent-build-clears-its-leftover.md) [162](162-a-failed-migration-names-its-statement.md) |
 | `tests/features/model_definition/configure_test.go` | [21](021-configuration-runs-when-a-context-opens.md) [66](066-several-models-can-share-a-table.md) |
 | `tests/features/model_definition/conflicting_tags_test.go` | [139](139-a-field-can-not-ask-for-two-things-ant-can-not-both-do.md) |
@@ -691,6 +696,7 @@ Before changing a file, read the decisions about it.
 Tags on two or more decisions. Search the headers for the rest: `rg -l '^tags: .*word' docs/decisions`.
 
 - `_txlock`: [159](159-a-sqlite-dsn-names-its-lock-behavior.md) [167](167-sqlite-row-locks-in-a-transaction-that-holds-the-write-lock.md)
+- `add-column`: [52](052-new-not-null-columns-fill-existing-rows.md) [183](183-unique-not-null-column-defers-not-null-until-filled.md)
 - `adopt`: [59](059-adopting-an-existing-database.md) [108](108-kept-sql-by-shape-unboxed-keys-compact-snapshots-and.md) [128](128-adopt-leaves-out-roles.md) [173](173-drift-names-the-types-the-models-use-and-do-not-create.md) [177](177-drift-names-what-it-compared.md)
 - `After`: [81](081-a-set-operations-members-keep-their-own-paging.md) [143](143-paging-arguments-out-of-range-are-errpaging.md) [171](171-after-pages-a-nullable-column-whose-order-places-its-nulls.md)
 - `AfterInsert`: [47](047-hooks-run-inside-the-write.md) [123](123-an-after-hooks-edit-is-a-change-to-save.md)
@@ -702,6 +708,7 @@ Tags on two or more decisions. Search the headers for the rest: `rg -l '^tags: .
 - `arrays`: [134](134-a-type-postgresql-has-a-column-for-maps-to-it-and-reads-back.md) [136](136-an-outer-joins-side-reads-what-only-the-driver-converts.md)
 - `Attach`: [110](110-a-version-the-application-sets-is-the-one-checked.md) [153](153-changes-saved-through-another-context-are-reported-by-antvet.md)
 - `Attempts`: [99](099-a-retried-attempt-leaves-nothing-in-the-tracker.md) [121](121-a-rollback-forgets-what-its-transaction-began-tracking.md)
+- `backfill`: [131](131-a-foreign-key-column-follows-its-target.md) [183](183-unique-not-null-column-defers-not-null-until-filled.md)
 - `Base`: [25](025-scanning.md) [176](176-ants-structs-have-camelcase-json-keys.md)
 - `baseline`: [58](058-squashing-needs-no-coordination.md) [59](059-adopting-an-existing-database.md) [127](127-commands-refuse-to-guess-which-migration-is-meant.md) [128](128-adopt-leaves-out-roles.md)
 - `Batch`: [22](022-inserts-run-one-statement-per-row.md) [71](071-dependencies-stay-out-of-the-root-package.md)
@@ -735,7 +742,7 @@ Tags on two or more decisions. Search the headers for the rest: `rg -l '^tags: .
 - `Discriminator`: [66](066-several-models-can-share-a-table.md) [90](090-merge-keeps-what-other-writes-keep.md)
 - `DoUpdate`: [80](080-every-write-moves-the-version-on.md) [89](089-one-column-one-value.md) [98](098-an-explicit-write-refuses-the-columns-ant-keeps.md) [103](103-an-upserts-update-stamps-updatedat.md) [170](170-insertfrom-takes-a-conflict-clause.md)
 - `drift`: [55](055-renames.md) [57](057-drift-compares-what-the-server-stored.md) [59](059-adopting-an-existing-database.md) [72](072-partitions-are-not-migrations.md) [73](073-drift-compares-what-models-declare.md) [114](114-an-identity-columns-default-is-not-ants-to-change.md) [119](119-an-upserts-update-writes-the-zero-a-default-field-holds.md) [130](130-partitioning-is-part-of-the-table.md) [133](133-a-concurrent-build-clears-its-leftover.md) [158](158-drift-compares-two-explicit-serial-defaults.md) [173](173-drift-names-the-types-the-models-use-and-do-not-create.md) [174](174-drift-checks-the-views-that-view-models-read.md) [177](177-drift-names-what-it-compared.md) [195](195-migrations-run-on-every-database.md) [197](197-sqlite-rebuilds-a-table-for-what-alter-cannot-change.md)
-- `dsn`: [118](118-a-sqlite-dsn-says-whether-foreign-keys-are-on.md) [159](159-a-sqlite-dsn-names-its-lock-behavior.md)
+- `dsn`: [118](118-a-sqlite-dsn-says-whether-foreign-keys-are-on.md) [159](159-a-sqlite-dsn-names-its-lock-behavior.md) [184](184-the-migrate-commands-name-their-database.md)
 - `Each`: [6](006-return-shapes-and-tracking.md) [27](027-all-returns-t.md) [141](141-a-statement-inside-an-each-loop-on-one-connection-is-refused.md)
 - `embed`: [60](060-one-program-two-jobs.md) [113](113-a-missing-versions-folder-is-an-error.md)
 - `embedded`: [87](087-an-embedded-field-must-be-a-struct-value.md) [125](125-open-refuses-a-model-it-would-misread.md) [139](139-a-field-can-not-ask-for-two-things-ant-can-not-both-do.md)
@@ -806,7 +813,7 @@ Tags on two or more decisions. Search the headers for the rest: `rg -l '^tags: .
 - `mariadb`: [13](013-mariadb-shares-the-mysql-package.md) [75](075-generated-values-without-returning.md) [91](091-an-upsert-checks-a-copys-version-on-mysql-and-mariadb.md) [164](164-explain-reads-each-databases-plan-statement.md) [195](195-migrations-run-on-every-database.md) [198](198-mysql-ddl-files-run-without-a-transaction.md)
 - `MaxOf`: [145](145-helpers-take-a-field-of-any-type.md) [160](160-sqlite-time-aggregates-read-text.md)
 - `Merge`: [80](080-every-write-moves-the-version-on.md) [89](089-one-column-one-value.md) [90](090-merge-keeps-what-other-writes-keep.md) [166](166-find-reads-the-row-after-a-bulk-delete.md)
-- `migrate`: [11](011-migration-model.md) [50](050-three-layers-for-migrations.md) [60](060-one-program-two-jobs.md) [113](113-a-missing-versions-folder-is-an-error.md)
+- `migrate`: [11](011-migration-model.md) [50](050-three-layers-for-migrations.md) [60](060-one-program-two-jobs.md) [113](113-a-missing-versions-folder-is-an-error.md) [184](184-the-migrate-commands-name-their-database.md)
 - `migrate-up`: [115](115-a-file-outside-a-transaction-is-recorded-before-it-runs.md) [116](116-code-files-rerun-after-versioned-migrations.md)
 - `migrations`: [49](049-postgresql-first.md) [58](058-squashing-needs-no-coordination.md) [82](082-a-rename-must-land-on-a-name-the-models-have.md) [94](094-migrations-keep-a-columns-dependents-working-while-it.md) [172](172-an-enum-value-renames-in-place.md) [173](173-drift-names-the-types-the-models-use-and-do-not-create.md) [174](174-drift-checks-the-views-that-view-models-read.md) [195](195-migrations-run-on-every-database.md)
 - `MonthlyPartitions`: [72](072-partitions-are-not-migrations.md) [161](161-a-month-is-read-from-its-bounds.md)
@@ -818,6 +825,7 @@ Tags on two or more decisions. Search the headers for the rest: `rg -l '^tags: .
 - `netip`: [125](125-open-refuses-a-model-it-would-misread.md) [134](134-a-type-postgresql-has-a-column-for-maps-to-it-and-reads-back.md) [136](136-an-outer-joins-side-reads-what-only-the-driver-converts.md)
 - `nextval`: [114](114-an-identity-columns-default-is-not-ants-to-change.md) [158](158-drift-compares-two-explicit-serial-defaults.md)
 - `no-transaction`: [115](115-a-file-outside-a-transaction-is-recorded-before-it-runs.md) [126](126-a-migration-runs-as-it-says-or-not-at-all.md) [144](144-script-stops-before-a-go-migration.md) [198](198-mysql-ddl-files-run-without-a-transaction.md)
+- `not-null`: [52](052-new-not-null-columns-fill-existing-rows.md) [183](183-unique-not-null-column-defers-not-null-until-filled.md)
 - `NotIn`: [95](095-in-means-eq-and-other-value-rules.md) [146](146-ne-matches-null-as-go-does.md)
 - `NULL`: [147](147-a-projection-reads-null-into-a-plain-field-as-zero.md) [171](171-after-pages-a-nullable-column-whose-order-places-its-nulls.md)
 - `null`: [30](030-tracking-follows-keys-not-addresses.md) [95](095-in-means-eq-and-other-value-rules.md) [146](146-ne-matches-null-as-go-does.md)
@@ -882,6 +890,7 @@ Tags on two or more decisions. Search the headers for the rest: `rg -l '^tags: .
 - `sequence`: [73](073-drift-compares-what-models-declare.md) [158](158-drift-compares-two-explicit-serial-defaults.md) [188](188-load-keeps-generated-keys-ahead.md)
 - `serial`: [114](114-an-identity-columns-default-is-not-ants-to-change.md) [158](158-drift-compares-two-explicit-serial-defaults.md)
 - `Session`: [29](029-sessions.md) [61](061-sessions-take-options.md) [120](120-the-root-does-not-track-and-a-session-does.md) [142](142-chunk-lets-go-of-a-group-that-has-nothing-to-save.md) [148](148-a-query-with-computed-fields-stays-tracked.md) [153](153-changes-saved-through-another-context-are-reported-by-antvet.md) [154](154-the-ctx-carries-the-transaction.md)
+- `SET NOT NULL`: [131](131-a-foreign-key-column-follows-its-target.md) [183](183-unique-not-null-column-defers-not-null-until-filled.md)
 - `Snapshot`: [11](011-migration-model.md) [28](028-identity-and-relation-slices.md) [57](057-drift-compares-what-the-server-stored.md) [82](082-a-rename-must-land-on-a-name-the-models-have.md) [92](092-tracked-values-compare-as-stored.md) [108](108-kept-sql-by-shape-unboxed-keys-compact-snapshots-and.md)
 - `snapshot`: [123](123-an-after-hooks-edit-is-a-change-to-save.md) [127](127-commands-refuse-to-guess-which-migration-is-meant.md) [177](177-drift-names-what-it-compared.md) [201](201-diff-writes-no-file-when-there-is-nothing-to-run.md)
 - `soft-delete`: [40](040-soft-deletes-are-a-filter.md) [80](080-every-write-moves-the-version-on.md) [102](102-updatemany-keeps-what-a-bulk-update-keeps.md) [124](124-a-conflict-target-repeats-a-partial-indexs-predicate.md) [151](151-deletedat-is-a-time-or-null-in-json.md)
@@ -904,6 +913,7 @@ Tags on two or more decisions. Search the headers for the rest: `rg -l '^tags: .
 - `Type`: [131](131-a-foreign-key-column-follows-its-target.md) [135](135-a-column-ant-made-for-an-earlier-default-is-converted-as-ant-stored-it.md)
 - `Types`: [194](194-migration-support-is-made-of-replaceable-parts.md) [196](196-column-types-per-database.md)
 - `Union`: [36](036-derived-tables-keep-the-models-name.md) [81](081-a-set-operations-members-keep-their-own-paging.md)
+- `unique`: [149](149-a-has-one-pointer-is-the-truth-about-its-row.md) [183](183-unique-not-null-column-defers-not-null-until-filled.md)
 - `unit-of-work`: [29](029-sessions.md) [61](061-sessions-take-options.md) [120](120-the-root-does-not-track-and-a-session-does.md)
 - `UnixTime`: [92](092-tracked-values-compare-as-stored.md) [95](095-in-means-eq-and-other-value-rules.md)
 - `unlink`: [30](030-tracking-follows-keys-not-addresses.md) [32](032-navigation-and-foreign-key-changes.md) [149](149-a-has-one-pointer-is-the-truth-about-its-row.md)
@@ -930,6 +940,6 @@ Tags on two or more decisions. Search the headers for the rest: `rg -l '^tags: .
 - `WithReplicas`: [48](048-replicas.md) [61](061-sessions-take-options.md) [187](187-reads-that-serve-a-write-use-the-primary.md)
 - `WithTracking`: [29](029-sessions.md) [61](061-sessions-take-options.md) [79](079-a-tracking-context-serves-one-operation-at-a-time.md) [120](120-the-root-does-not-track-and-a-session-does.md)
 - `wsl_v5`: [77](077-layout-is-enforced-by-tools.md) [191](191-ci-runs-vet-before-the-rest.md)
-- `zero-value`: [19](019-a-zero-generated-key-means-assign-one.md) [52](052-new-not-null-columns-fill-existing-rows.md) [119](119-an-upserts-update-writes-the-zero-a-default-field-holds.md) [147](147-a-projection-reads-null-into-a-plain-field-as-zero.md) [150](150-a-zero-key-nothing-fills-is-refused.md) [157](157-insert-validation-leaves-zero-default-fields-to-the-database.md) [178](178-a-zero-key-names-a-generator-of-its-own-type.md)
+- `zero-value`: [19](019-a-zero-generated-key-means-assign-one.md) [52](052-new-not-null-columns-fill-existing-rows.md) [119](119-an-upserts-update-writes-the-zero-a-default-field-holds.md) [147](147-a-projection-reads-null-into-a-plain-field-as-zero.md) [150](150-a-zero-key-nothing-fills-is-refused.md) [157](157-insert-validation-leaves-zero-default-fields-to-the-database.md) [178](178-a-zero-key-names-a-generator-of-its-own-type.md) [183](183-unique-not-null-column-defers-not-null-until-filled.md)
 
 <!-- end of index -->

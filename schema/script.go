@@ -51,6 +51,26 @@ func Backfill(d *Dialect, p *Plan) {
 			add.Backfill = "'" + strings.ReplaceAll(values[0], "'", "''") + "'"
 		}
 
+		// A single-column unique NOT NULL column filled with a constant zero
+		// gives every existing row the same value, so the unique constraint
+		// fails on the duplicate the DEFAULT itself wrote (#304). Use the same
+		// add-NULL-then-SET-NOT-NULL shape as a foreign key and let the file
+		// fill distinct values in between. The deferral follows the column type:
+		// every zero is shared by the rows except the uuid generator
+		// (gen_random_uuid()), whose values are distinct. Statement-time
+		// functions such as now(), CURRENT_TIMESTAMP(6) and SYSUTCDATETIME()
+		// are evaluated once and stay constant even though their SQL has
+		// parentheses, so the decision must not parse the expression (#369
+		// review). Partial unique indexes are excluded in uniqueSingleColumn
+		// because rows outside their predicate cannot collide.
+		if uniqueSingleColumn(p, add) && constantZeroFill(add.Column.Type) {
+			add.DeferNotNull = true
+			add.Backfill = ""
+			p.Changes[i] = add
+
+			continue
+		}
+
 		p.Changes[i] = add
 	}
 }
@@ -66,6 +86,49 @@ func referenced(p *Plan, add AddColumn) (Ref, bool) {
 	}
 
 	return Ref{}, false
+}
+
+// uniqueSingleColumn reports whether add's column is the only column of a
+// unique constraint or unique index the plan adds. A composite unique key can
+// still distinguish rows through its other columns after a zero fill, so only
+// the single-column case needs the deferred fill shape (#304). A partial
+// unique index (Index.Where) constrains only rows matching its predicate, so
+// rows outside it cannot collide on the shared zero and it keeps the normal
+// backfill path (#369 review).
+func uniqueSingleColumn(p *Plan, add AddColumn) bool {
+	for _, c := range p.Changes {
+		switch k := c.(type) {
+		case AddUnique:
+			if k.Table == add.Table && len(k.Key.Columns) == 1 &&
+				k.Key.Columns[0] == add.Column.Name {
+				return true
+			}
+		case CreateIndex:
+			if k.Table == add.Table && k.Index.Unique && k.Index.Where == "" &&
+				len(k.Index.Parts) == 1 &&
+				k.Index.Parts[0].Column == add.Column.Name {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// constantZeroFill reports whether a single-column unique addition's zero fill
+// is one value every existing row receives. It decides from the column type
+// rather than the generated expression: literal zeros and statement-time
+// functions (now(), CURRENT_TIMESTAMP(6), SYSUTCDATETIME()) are evaluated once
+// for the backfill and are shared by all rows, even when the SQL contains
+// parentheses. The sole per-row zero is the uuid column's generator
+// (gen_random_uuid()), so uuid is the only type that keeps the normal backfill
+// path (#369 review).
+func constantZeroFill(columnType string) bool {
+	base := strings.ToLower(strings.TrimSpace(columnType))
+	base, _, _ = strings.Cut(base, "(")
+	base, _, _ = strings.Cut(base, " ")
+
+	return base != "uuid"
 }
 
 // unquote reads a name written in double quotes, with a quote in it doubled.
